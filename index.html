@@ -5,16 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Moon &amp; Me • 2027</title>
 <script>
-const firebaseConfig = {
- apiKey:'AIzaSyBXhfIH_-lO_fIJDuudgNO1dOqYZ9TBdb0',
- authDomain:'new-year-2027-37a64.firebaseapp.com',
- projectId:'new-year-2027-37a64',
- storageBucket:'new-year-2027-37a64.firebasestorage.app',
- messagingSenderId:'63685434441',
- appId:'1:63685434441:web:48919adce252998de97398',
- measurementId:'G-7NZHSL49BV',
- databaseURL:'https://new-year-2027-37a64-default-rtdb.asia-southeast1.firebasedatabase.app/'
-};
+// For live rooms, replace null with your Firebase web config object.
+// Include databaseURL. Never put a service account or private key here.
+const firebaseConfig = null;
 </script>
 <style>
 *{box-sizing:border-box}
@@ -42,7 +35,6 @@ h1{font:italic bold clamp(33px,min(10.8vw,7.7vh),70px) Georgia,serif;letter-spac
 footer{background:linear-gradient(#211933,#141126);padding:12px max(12px,calc(50% - 310px)) max(14px,env(safe-area-inset-bottom));border-top:1px solid #76506e;box-shadow:0 -5px 26px #0e0b20aa;z-index:1}
 #line{justify-content:space-between;margin:0 2px 10px;color:#e6d4eb;font-size:13px}
 #line button{background:none;border:0;min-height:30px;padding:0 3px;color:#ffc0d8}
-#inviteActions{display:flex;align-items:center;gap:10px}
 #actions{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}
 #actions button{display:grid;justify-items:center;align-content:center;gap:6px;padding:8px 0 9px;font-size:clamp(11px,3.1vw,14px);background:linear-gradient(#3c2f51,#302442);box-shadow:0 3px #100d1f}
 #actions svg{width:25px;height:25px;fill:#ffaccd;shape-rendering:crispEdges}
@@ -79,11 +71,10 @@ main{max-width:min(1200px,calc(123dvh - 232px))}
 </button>
 </div>
 </header>
-<div id="heading"><div id="tag">NEW YEAR • 2027</div><h1 id="title">Moon &amp; Me</h1><div id="count"></div></div>
 <div id="talk" aria-live="polite"></div>
 </section>
 <footer>
-<div id="line"><span id="state">Offline preview</span><div id="inviteActions"><button id="share">Copy game code</button><button id="sendInvite" hidden>Send link</button></div></div>
+<div id="line"><span id="state">Offline preview</span><button id="share">Copy game code</button></div>
 <div id="actions">
 <button data-act="hand"><svg viewBox="0 0 24 24"><path fill="#ffc78d" d="M1 9h4V7h4v2h2v2h2v2h2v4h-2v2H9v-2H7v-2H5v-2H1z"/><path d="M23 9h-4V7h-5v2h-2v2h3v2h2v3h2v-3h4zM9 1h2v2h2V1h2v4h-2v2h-2V5H9z"/></svg>Hold hands</button>
 <button data-act="hug"><svg viewBox="0 0 24 24"><path fill="#c5b1ff" d="M5 3h5v2h2v5h-2v2H5v-2H3V5h2zM3 13h8v2h5v3H9v3H1v-6h2z"/><path d="M15 3h4v2h2v5h-2v2h-4v-2h-2V5h2zM14 13h7v2h2v6H11v-2h7v-5h-4z"/></svg>Hug</button>
@@ -117,7 +108,6 @@ function status(){
  $('state').classList.toggle('live',online&&together);
  $('share').textContent=demo?'Copy game code':'Copy invite';
  $('share').hidden=!demo&&(!online||role!=='boy');
- $('sendInvite').hidden=demo||!online||role!=='boy';
  $('msg').placeholder=demo?'Try a message…':'Say something…';
  $('msg').disabled=$('send').disabled=!demo&&(!online||!together);
  document.querySelectorAll('[data-act]').forEach(b=>b.disabled=!together||!!pending||!!incoming)
@@ -163,16 +153,6 @@ $('share').onclick=async()=>{
  try{await navigator.clipboard.writeText(val);note(demo?'Game code copied.':'Invite copied. Share it with Moon.')}
  catch{$('copyTitle').textContent=$('share').textContent;$('source').value=val;$('copy').showModal();$('source').select()}
 };
-$('sendInvite').onclick=async()=>{
- const val=inviteURL;
- if(!val){note('Invite not ready.');return}
- if(navigator.share){
-  try{await navigator.share({title:'Moon & Me • 2027',text:'Join my game:',url:val});note('Invite sent.');return}
-  catch(e){if(e.name==='AbortError')return}
- }
- try{await navigator.clipboard.writeText(val);note('Invite copied. Share it with Moon.')}
- catch{$('copyTitle').textContent='Send link';$('source').value=val;$('copy').showModal();$('source').select()}
-};
 $('done').onclick=()=>$('copy').close();$('select').onclick=()=>{$('source').focus();$('source').select()};
 async function connect(){
  const url='https://www.gstatic.com/firebasejs/11.10.0/firebase-';
@@ -187,16 +167,8 @@ async function connect(){
    await db.set(room('boy'),user.uid);
    history.replaceState(null,'','#'+key)
  }else{
-   const boy=await db.runTransaction(room('boy'),current=>current===null?user.uid:current);
-   if(boy.snapshot.val()===user.uid)role='boy';
-   else{
-    const girl=await db.runTransaction(room('girl'),current=>{
-     if(current===null||current===user.uid)return user.uid;
-     throw Error('Room full');
-    });
-    if(girl.snapshot.val()!==user.uid)throw Error('Room full');
-    role='girl';
-   }
+   try{await db.set(room('boy'),user.uid)}
+   catch{await db.set(room('girl'),user.uid);role='girl'}
  }
  inviteURL=location.href;
  const other=role==='boy'?'girl':'boy';
@@ -261,10 +233,6 @@ function tick(){
  $('preview').textContent=preview?'End preview':'Preview midnight';
  $('clock').textContent=pad(hour)+':'+pad(d.getUTCMinutes())+' IST';
  const left=Math.ceil(-real/1000);
- $('heading').className=party?'party':'';
- $('tag').textContent=party?(preview?'MIDNIGHT PREVIEW':'01 JAN • 2027'):'NEW YEAR • 2027';
- $('title').textContent=party?(bright?'I LOVE YOU, MOON':'Happy New Year 2027'):'Moon & Me';
- $('count').textContent=party?'':left>0?(left>=86400?Math.floor(left/86400)+'d  ':'')+pad(Math.floor(left/3600)%24)+' : '+pad(Math.floor(left/60)%60)+' : '+pad(left%60):'Happy New Year';
  if((incoming||pending)&&Date.now()>expires){clearAsk();note('Request expired.')}
 }
 tick();setInterval(tick,300);
